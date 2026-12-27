@@ -1,0 +1,30 @@
+services:
+  instruct:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda12
+    gpus: all
+    volumes:
+      - ./check/models/Qwen2.5-3B-Instruct:/models:ro
+    command: ["-m", "/models/qwen2.5-3b-instruct-q8_0.gguf", "--alias", "Qwen2.5-3B-Instruct", "--host", "0.0.0.0", "--port", "8080", "-ngl", "99", "--ctx-size", "16384", "--kv-unified", "--parallel", "4", "--no-context-shift", "--no-warmup", "--sleep-idle-seconds", "6", "--cache-ram", "0", "--no-mmap"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 8s
+      retries: 36
+    restart: unless-stopped
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:18765:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./app:/app:ro
+      - ./check/studio:/data
+      - ./check/models/bge9:/bge:ro
+    environment:
+      OLLAMA_HOST: ${REPORT_OLLAMA_URL:-http://host.docker.internal:11434}
+      REPORT_MODEL: ${REPORT_MODEL:-qwen3.6-27b-q4km-64k:latest}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
