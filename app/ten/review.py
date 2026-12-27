@@ -54,6 +54,9 @@ def build(p,r):
                 if part[field]:
                     offset+=1
                     put(code+'.'+str(offset),g.get('question',title) if field=='effect' else title,part[field],links,refs=cites)
+            if part.get('challenge'):
+                offset+=1
+                put(code+'.'+str(offset),g['second'],part['challenge'],g['ids'],refs=cites)
             if part.get('bridge'):
                 from eleven.relations import pair
                 path=g['edge']
@@ -105,9 +108,12 @@ def store(f,p,r):
     from ten.references import locate
     locate(p,r)
     r['quality']=assess(p,r)
-    if p.get('edition')==11:
+    if p.get('edition') in (11,12):
         from eleven.validation import validate
         validate(p,r)
+        if p['edition']==12:
+            from twelve.planner import audit_graph
+            audit_graph(p,r)
     save(f,'report-'+str(r['revision']),r)
     save(f,'output',r)
 
@@ -138,11 +144,17 @@ def publish(f,p,r):
 
 def finish(f,p,r):
     from ten.polish import polish,finalize
-    polish(p,r)
+    if p.get('edition')==12:
+        from twelve.details import supplement
+        supplement(p,r['stats'])
+    else:polish(p,r)
     r['nodes']=build(p,r)
     if p.get('edition')==11:
         from eleven.editing import proofread
         proofread(r,p)
+    if p.get('edition')==12:
+        from twelve.publication import qualify
+        qualify(p,r)
     finalize(r,p)
     store(f,p,r)
 

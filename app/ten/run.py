@@ -54,6 +54,10 @@ def initial(f,p,jobs):
 
 def execute(f,first=False):
     p=read(f,'project')
+    if p['edition']==12:
+        from twelve.flow import execute as directed
+        check(not p['pending'] and not p['confirm'] and p['plan'],'请先完成资料归章')
+        return directed(f,p,first)
     jobs=list(tasks(p))
     total=len(jobs)+len(p['plan'])+len(p['outline'])+3
     check(not p['pending'] and not p['confirm'] and p['plan'],'请确认工程类型并完成归章')

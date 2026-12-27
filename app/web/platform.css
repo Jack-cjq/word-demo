@@ -129,3 +129,16 @@ mark{background:#ffe3a0;color:#4e3505;padding-inline:1px}
  .proj a{font-size:13px}
 }
 @media(max-width:380px){#side .brand svg{display:none}.filterbar .tools{flex:1}.filterbar .searchwrap{flex:1}}
+.focusSummary{display:flex;flex-wrap:wrap;gap:8px 25px;margin:18px 3px 8px;color:#486469;font-size:14px}
+.focusSummary b{color:var(--green);font-size:16px}
+#selection>div{padding:20px 24px;border-top:1px solid #e3ebea}
+#selection summary{color:var(--green);margin-top:12px}
+#selection h3{margin:0}
+.sourceRows{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;margin:7px 0}
+.sourceRows .link{white-space:normal;text-align:left;height:auto}
+.sourceRows select{font-size:13px;min-height:30px;height:30px;padding:0 22px 0 7px}
+.signal{background:#f2f8f7;border-left:3px solid #299b86;padding:12px 16px;margin:12px 0;line-height:1.65;overflow-wrap:anywhere}
+.signal b{font-size:14px}
+#selection .signal p{margin:5px 0;color:#335053}
+#log input[type=search]{min-width:0;width:min(320px,100%)}
+@media(max-width:650px){#selection>div{padding:14px}.signal{padding:10px}.focusSummary{font-size:13px;gap:4px 15px}}

@@ -63,6 +63,7 @@ def structured(f,payload,stage):
         raw=post(HOST,'api/generate',dict(payload,keep_alive='30s'))
     a=raw['prompt_eval_count'];b=raw['eval_count']
     log(f,stage=stage,model=DEFAULT_MODEL,seconds=round(time.monotonic()-start,2),tokens=a,
+        load_ns=raw.get("load_duration"),prefill_ns=raw.get("prompt_eval_duration"),decode_ns=raw.get("eval_duration"),
         out=b,stop=raw['done_reason'],queue=round(start-begin,3),active=1,total=a+b)
     check(raw['model']==DEFAULT_MODEL and raw['done_reason']=='stop' and raw['response'].strip()
           and a+b<16384 and '<think>'not in raw['response'],'27B 复核结果不完整 '+str((a,b,raw['done_reason'])))

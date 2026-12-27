@@ -73,7 +73,7 @@ function projectList(){
  lastRows=mark
  $('#results').innerHTML=a.length?`<table><thead><tr><th>项目名称</th><th>资料规模</th><th>编制方案</th><th>状态</th><th>操作</th></tr></thead><tbody>${a.map(x=>{
  const s=x.status,link='#projects/'+x.id
- return `<tr><td><div class="line proj">${icon(x.profile)}<div><a href="${link}">${e(x.name)}</a><small>${x.industry}　·　${stamp(x.time)}</small></div></div></td><td class="nowrap">${x.count.table} 张表 · ${(x.count.chart||0)+(x.count.image||0)} 图</td><td class="nowrap">${x.sections} 章 · ${x.topics} 专题</td><td>${badge(s)}${s.phase==='running'?`${progressBar(s,true)}<small>${e(s.stage)}</small>`:''}</td><td><a class="nowrap" href="${link}">${({ready:'审阅报告',draft:'核对资料',error:'查看问题',running:'查看进度'})[s.phase]} ${ic('arrow',14)}</a></td></tr>`
+ return `<tr><td><div class="line proj">${icon(x.profile)}<div><a href="${link}">${e(x.name)}</a><small>${x.industry}　·　V${x.edition}　·　${stamp(x.time)}</small></div></div></td><td class="nowrap">${x.count.table} 张表 · ${(x.count.chart||0)+(x.count.image||0)} 图</td><td class="nowrap">${x.sections} 章 · ${x.topics} 专题</td><td>${badge(s)}${s.phase==='running'?`${progressBar(s,true)}<small>${e(s.stage)}</small>`:''}</td><td><a class="nowrap" href="${link}">${({ready:'审阅报告',draft:'核对资料',error:'查看问题',running:'查看进度'})[s.phase]} ${ic('arrow',14)}</a></td></tr>`
  }).join('')}</tbody></table>`:no('暂无匹配项目')
 }
 const guide=`<ul class="rules"><li><b>项目说明　必需</b><p class="sub">上传 TXT 或纯文字 DOCX，合计不超过 3,000 字。第一行写项目全名，再写所在地、建设阶段、主要工序和敏感对象。</p></li><li><b>数据表　至少一张</b><p class="sub">使用 XLSX 或 UTF-8 CSV，每个工作表对应一张表，表名用业务名称，表头注明单位。公式先粘贴为数值，缺测留空。</p></li><li><b>图片与图表　按需</b><p class="sub">PNG、JPG 用图名命名。绘图数据首行 A1 写“图名”，B1 写标题，第二行放类别与序列名，下方填写数值。</p></li></ul>`
@@ -108,7 +108,7 @@ const chips=ids=>`<div class="tagset">${ids.map(k=>btn('item:'+k,A[k].title,'btn
 const draft=()=>P.status.phase==='draft'
 function project(){
  const s=P.status
- main.innerHTML=`<div class="between"><div><div class="line bottom">${link('data',P.industry)}${badge(s)}<small>${P.items.length} 项资料　·　${P.plan.length} 个专题</small></div><h1>${e(P.name)}</h1></div><div class="tools">${P.comparison?'<a class="btn" target="_blank" href="/ten/compare/'+P.id+'">四稿对照</a>':''}${s.phase==='ready'?`<a class="primary" href="${docs(P.id,P.revision)}">${ic('download')}下载 Word · R${P.revision}</a>`:draft()?btn('append','补充资料','btn','upload')+btn('start','开始编制','primary','arrow'):s.phase==='error'?btn('resume','核对后续跑','primary'):pill(s.stage,'running')}</div></div><div class="tabs">${Object.entries(tabs).filter(([k])=>s.phase==='ready'?k!=='progress':!['read','review'].includes(k)&&(k!=='policy'||P.online)).map(v=>link(...v)).join('')}</div><div id="work"></div>`
+ main.innerHTML=`<div class="between"><div><div class="line bottom">${link('data',P.industry)}${badge(s)}<small>V${P.edition}　·　${P.items.length} 项资料　·　${P.plan.length} 个专题</small></div><h1>${e(P.name)}</h1></div><div class="tools">${P.comparison?'<a class="btn" target="_blank" href="/ten/compare/'+P.id+'">四稿对照</a>':''}${s.phase==='ready'?`<a class="primary" href="${docs(P.id,P.revision)}">${ic('download')}下载 Word · R${P.revision}</a>`:draft()?btn('append','补充资料','btn','upload')+btn('start','开始编制','primary','arrow'):s.phase==='error'?btn('resume','核对后续跑','primary'):pill(s.stage,'running')}</div></div><div class="tabs">${Object.entries(tabs).filter(([k])=>s.phase==='ready'?k!=='progress':!['read','review'].includes(k)&&(k!=='policy'||P.online)).map(v=>link(...v)).join('')}</div><div id="work"></div>`
  const work=$('#work')
  if(tab==='data'){
   const rest=P.needs.filter(n=>n.status!=='已定位')
@@ -123,7 +123,7 @@ function project(){
   ${['errors','excluded','leads'].map((key,i)=>`<details class="panel pad space"><summary>${['未通过核验','按日期排除','目录发现 · 不直接作为事实'][i]}（${a[key].length}）</summary>${a[key].map(v=>`<p class="space">${v.url?external(v):e(v.name)}　${e(v.reason||v.error||v.status)}</p>`).join('')}</details>`).join('')}`
  }else if(tab==='progress'){
   work.innerHTML=`<section class="panel pad"><div class="between bottom"><h2>${e(s.stage)}</h2>${badge(s)}</div>${progressBar(s)}<div class="between space"><span class="boxtext">${e(s.message)}</span><b>${s.count?'本阶段第 '+s.current+' / '+s.count+' 项':s.stage==='独立审查'||s.stage==='审后补写'||s.stage==='跨章核对'?'':s.done+' / '+s.total+' 项'}</b></div><p class="sub">${s.started?'开始于 '+stamp(s.started)+'　用时 '+duration(s.elapsed||Date.now()/1000-s.started):'确认资料和目录后开始编制'}</p></section>
-  <div class="grid space"><div class="panel pad"><h3>政策检索及行业知识库</h3><p class="sub">${s.index?e(s.index.state)+' · '+s.index.paragraphs+' 个候选段落 · '+Object.keys(s.index.books).length+' 份同业范本':'待检索'}</p></div><div class="panel pad"><h3>本地分时编制</h3><p class="sub">逐行核对原表，按专题论证。独立审查后回查证据，补写缺失的论点并复审。</p></div></div>`
+  <div class="grid space"><div class="panel pad"><h3>政策检索及行业知识库</h3><p class="sub">${s.index?e(s.index.state)+' · '+s.index.paragraphs+' 个候选段落 · '+Object.keys(s.index.books).length+' 份同业范本':'待检索'}</p></div><div class="panel pad"><h3>本地分时编制</h3><p class="sub">逐行复算原始数据，按专题取证。对需要深入比较的问题单独论证，审查后只补写缺失的论点。</p></div></div>`
  }else if(!P.nodes){work.innerHTML=no('编制完成后可在此查看。')+link('progress','查看编制进度')}
  else if(tab==='read')readPage()
  else review()
@@ -137,24 +137,64 @@ function readPage(){
  if(!ch.some(x=>x.code===reader))reader='0'
  $('#work').innerHTML=`<div class="split"><nav class="panel pad sticky"><h2>原文审阅</h2><p class="sub bottom">正文修订会另存新版本</p>${ch.map(n=>btn('read:'+n.code,n.code+'　'+n.title,'outline '+(n.code===reader?'active':''))).join('')}<details class="space"><summary>历史稿下载</summary>${Array.from({length:P.revision},(_,i)=>`<p><a href="${docs(P.id,i+1)}">修订稿 R${i+1} · Word</a></p>`).join('')}</details></nav><div class="panel paper">${P.nodes.filter(n=>n.code.split('.')[0]===reader).map(n=>`<article id="s${n.code}"><div class="between"><h3>${e(n.code+'　'+n.title)}</h3>${n.proof?'':btn('edit:'+n.code,'修订','link')}</div>${n.body.map((s,i)=>{const ref=n.citations?.find(a=>a.index===i);return `<p class="prose">${e(s)} ${ref?ref.keys.map((k,j)=>anchor(k,ref.labels[j],ref.rows[j])).join(' '):''}</p>`}).join('')}${n.assets.length?chips(n.assets):''}${n.ids.length||n.refs.length?`<details class="space"><summary>查看依据</summary>${chips(n.ids)}${P.online.sources.filter(v=>n.refs.includes(v.id)).map(v=>`<p>${external(v)}</p>`).join('')}</details>`:''}</article>`).join('')}</div></div>`
 }
+function sourceButtons(item){
+ const rows=[...new Set(item.rows||[item.row])].filter(Boolean)
+ const title=A[item.k]?.title||'原表'
+ return `<div class="sourceRows">${anchor(item.k,title,rows[0])}
+ <small>${rows.length} 行依据${item.columns?.length?' · 列 '+e(item.columns.join('、')):''}</small>
+ ${rows.length>1?`<select aria-label="定位依据行">${rows.map(row=>opt(row,'第 '+row+' 行',rows[0])).join('')}</select><button class="link" data-row-source="${e(item.k)}">定位</button>`:''}</div>`
+}
+function focusPanel(key){
+ const q=P.quality,w=q.work
+ if(!w)return ''
+ return `<div class="focusSummary"><span>全量核对 <b>${w.rows.toLocaleString()}</b> 行</span><span>直接分析 <b>${w.direct}</b> 张表</span><span>长表取证 <b>${w.batches}</b> 批</span><span>独立深化 <b>${q.decisions.filter(x=>x.completed).length}</b> 个专题</span></div>`
+}
+function casePanel(item){
+ return `<div><div class="between"><h3>${btn('locate:'+item.code,item.code,'link')}　${e(item.title)}</h3>
+ ${item.recheck?pill('修订后待复核','draft'):item.completed?pill('独立深化','ready'):pill('专题研判')}</div>
+ <p class="boxtext">${e(item.question)}</p>
+ ${item.signals.map(v=>`<div class="signal"><b>${e(v.method)}</b><p>${e(v.text)}</p>${sourceButtons(v)}</div>`).join('')}
+ <details><summary>分析方法与适用范围</summary>${item.cards.map(c=>`<p><b>${e(c.title)}</b>　${e(c.ask)}<br><small>${e(c.limit)}</small></p>`).join('')}${chips(item.ids)}</details></div>`
+}
+function advancedLog(key,rows){
+ const log=$('#log')
+ const paint=()=>{
+  const term=$('#needle').value.trim()
+  const list=rows.filter(v=>(!term||JSON.stringify(v).includes(term))&&(!$('#narrow').value||$('#narrow').value===(key==='decisions'?(v.completed?'deep':'basic'):v.status)))
+  $('#matchCount').textContent=list.length+' 项'
+  $('#selection').innerHTML=list.map(x=>key==='decisions'?casePanel(x):
+  `<div><div class="between"><b>${P.nodes.some(v=>v.code===x.code)?btn('locate:'+x.code,x.code,'link'):e(x.code)}</b>${pill(x.status,x.status==='待核'?'draft':x.status==='保留'?'ready':'error')}</div>
+  <p class="boxtext">${e(x.line)}</p><p class="sub boxtext">${e(x.why)}</p>${x.quote?`<details><summary>模型提出的对照摘录</summary><p class="boxtext">${e(x.quote)}</p></details>`:''}</div>`).join('')||no('没有匹配的项目')
+ }
+ const choices=key==='decisions'?[['deep','独立深化'],['basic','专题研判']]:[['待核','待核'],['冲突','冲突'],['保留','保留']]
+ log.innerHTML=`<div class="tools"><input type="search" id="needle" placeholder="输入关键词筛选" aria-label="检索复核记录"><select id="narrow" aria-label="筛选结果">${opt('','全部')+choices.map(z=>opt(...z)).join('')}</select><small id="matchCount"></small></div><section id="selection"></section>`
+ $('#needle').oninput=paint
+ $('#narrow').onchange=paint
+ paint()
+}
+document.addEventListener('click',async ev=>{
+ const a=ev.target.closest('[data-row-source]')
+ if(a)try{await showItem(a.dataset.rowSource,a.parentNode.querySelector('select').value)}catch(err){message(err.message)}
+})
 function review(){
  const q=P.quality,retained=q.repairs.filter(x=>x.retained).length
- $('#work').innerHTML=`<div class="panel meter pad">${kv('待核原句',q.issues.length)}${kv('专题会审',q.reviewed)}${kv('跨章论证',q.links.length)}${kv('补写入稿 / 触发',retained+' / '+q.repairs.length)}${kv('分项复算',q.checks)}</div>
- <div class="tabs" id="checks"></div><p class="sub bottom" id="auditTitle"></p><div class="panel list" id="log"></div>`
- auditList('issues')
+ $('#work').innerHTML=`<div class="panel meter pad">${kv('待核原句',q.issues.length)}${kv('专题会审',q.reviewed)}${kv('跨章论证',q.links.length)}${kv('完整补写 / 触发',retained+' / '+q.repairs.length)}${kv('分项复算',q.checks)}</div>
+ ${focusPanel()}<div class="tabs" id="checks"></div><p class="sub bottom" id="auditTitle"></p><div class="panel list" id="log"></div>`
+ auditList(q.decisions?'decisions':'issues')
 }
 function auditList(key){
- const labels={issues:'待核原句',links:'跨章证据',repairs:'审后补写',facets:'论证检查',stats:'复算',questions:'审查建议',trace:'原表定位',veto:'剔除记录'}
- const hints={issues:'以下原句需要人工确认。点击节号回到正文。',links:'点选两端表名核对原始行。同名对象仍须核对工况和时间。',repairs:'根据论证缺口回查原始记录。独立审查和入稿检查均通过后才标记为已入稿。',facets:'按文本线索检查各专题的论证环节，不代表结论正确。',stats:'点击表名查看计算依据。',trace:'数值命中原始行仍须核对对象、单位及时间。',veto:'保留首稿审查意见，修订时请对照原文。'}
+ const labels={...(P.quality.decisions?{decisions:'专题依据',audits:'审查意见'}:{}),issues:'待核原句',links:'跨章证据',repairs:'审后补写',facets:'论证检查',stats:'复算',questions:'审查建议',trace:'原表定位',veto:'剔除记录'}
+ const hints={decisions:'从专题问题查看实际采用的计算、原表行列和判断边界。',audits:'仅展示审查模型返回的意见。待核不等于错误，模型摘录请与原表核对。',issues:'以下原句需要人工确认。点击节号回到正文。',links:'点选两端表名核对原始行。同名对象仍须核对工况和时间。',repairs:'根据论证缺口回查原始记录。独立审查和入稿检查均通过后才标记为已入稿。',facets:'按文本线索检查各专题的论证环节，不代表结论正确。',stats:'点击表名查看计算依据。',trace:'数值命中原始行仍须核对对象、单位及时间。',veto:'保留首稿审查意见，修订时请对照原文。'}
  $('#checks').innerHTML=Object.entries(labels).map(([k,v])=>`<a data-do="audit:${k}" class="${k===key?'on':''}">${v}</a>`).join('')
  $('#auditTitle').textContent=hints[key]||''
  const rows=key==='stats'?Object.entries(P.stats).flatMap(([k,v])=>v.map(x=>({...x,k}))):P[key]||P.quality[key]
- $('#log').innerHTML=rows.map(x=>`<div><div class="between"><div class="line">${x.code?btn('locate:'+x.code,x.code,'link'):''}<b>${e(x.object||'')}</b></div>${key==='repairs'?pill(x.retained?'已入稿':x.accepted?'未保留':'退回待核',x.retained?'ready':'draft'):''}<small>${e(x.reason||x.method||'')}</small></div>
- <p class="boxtext">${e(x.line||x.text||x.body||x.question)}</p>
+ if(['decisions','audits'].includes(key))return advancedLog(key,rows)
+ $('#log').innerHTML=rows.map(x=>`<div><div class="between"><div class="line">${x.code&&P.nodes.some(n=>n.code===x.code)?btn('locate:'+x.code,x.code,'link'):e(x.code)}<b>${e(x.object||'')}</b></div>${key==='repairs'?pill(x.retained?'已入稿':x.partial?'部分入稿':x.accepted?'未保留':'退回待核',x.retained?'ready':'draft'):''}<small>${e(x.reason||x.method||'')}</small></div>
+ <p class="boxtext">${e(x.line||x.text||x.published||x.body||x.question)}</p>
  ${x.facets?Object.entries(x.facets).map(([l,t])=>pill(l+(t?'':'待核'),t?'ready':'draft')).join(' '):''}
  ${x.ends?`<div class="evidence">${x.ends.map(z=>anchor(z.k,'第 '+A[z.k].chapter+' 章 · '+A[z.k].title+'　行 '+z.row+' 列 '+z.col,z.row)).join(ic('arrow',16))}</div>`:''}
  ${x.cuts?.length?`<details><summary>查看退回原因</summary>${x.cuts.map(y=>`<p>${e(y.reason)}　${e(y.text)}</p>`).join('')}</details>`:''}
- ${x.k?anchor(x.k,A[x.k].title+' · 第 '+(x.row||x.rows.join('、'))+' 行',x.row||x.rows[0]):''}${x.links?chips(x.links.map(s=>s.k)):x.ids?chips(x.ids):''}</div>`).join('')||no('无此类记录')
+ ${x.k?sourceButtons(x):''}${x.links?chips(x.links.map(s=>s.k)):x.ids?chips(x.ids):''}</div>`).join('')||no('无此类记录')
 }
 async function showItem(id,row){
  const x=await api('item/'+P.id+'/'+id)
