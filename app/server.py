@@ -34,7 +34,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location","/")
             self.end_headers()
             return
-        if path not in ("/","/ten.js","/ten.css","/platform.css","/shelf.js","/basin.svg"):
+        if path not in ("/","/ten.js","/ten.css","/platform.css","/shelf.js","/agents.js","/basin.svg"):
             return self.send_error(404)
         file = STATIC / ("ten.html" if path == "/" else path.lstrip("/"))
         if file.resolve().parent != STATIC.resolve() or file.suffix not in TYPES or not file.is_file():

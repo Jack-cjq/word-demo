@@ -14,7 +14,7 @@ from eleven.paired import paired_rows,scope_issue
 from eleven.sequence import clocks,DURATION
 from settings import check
 
-DRAFT=re.compile(r'撰写|写作|不杜撰|输出格式|不判定审批|不作审批|字数|(?:不少于|限|约)\d+字|反向检验.{1,24}聚焦|不要复述|不用标题|直接切入|无标题|段落要求|作为.{0,10}人员|^要求[：:]|字段名|自然段|提示词|根据所给|^需基于提供|^依据unit|(?:unit|case|item)[A-Z0-9]|要点如下|^[一二三四五六七]、')
+DRAFT=re.compile(r'撰写|写作|不杜撰|输出格式|不判定审批|不作审批|字数|(?:不少于|限|约)\d+字|反向检验.{1,24}聚焦|不要复述|不用标题|直接切入|无标题|段落要求|作为[^，。；！？、]{0,10}人员(?:，请|应撰写|完成以下|你)|^要求[：:]|字段名|自然段|提示词|根据所给|^需基于提供|^依据unit|(?:unit|case|item)[A-Z0-9]|要点如下|^[一二三四五六七]、')
 
 def relation(s):
     for a,unit,op,b in re.findall(r'(?<![\d.])(-?\d+(?:\.\d+)?)([%％]|mg/L|dB|℃)[，, ]*(高于|低于|大于|小于)(-?\d+(?:\.\d+)?)\2',s):

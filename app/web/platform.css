@@ -145,5 +145,27 @@ mark{background:#ffe3a0;color:#4e3505;padding-inline:1px}
 .meaning{margin:0 0 12px;background:#f4f8f8;padding:12px;border-radius:8px}
 .meaning summary{color:#076b66;cursor:pointer}
 .meaning .scroll{max-height:32vh;margin-top:8px}
+.study14{margin:10px 0;color:#2b575e;background:#f3f8f7;border-radius:8px;padding:10px 14px}
+.study14 p,.desk14 p{line-height:1.8;margin:12px 0}
+.event14{display:flex;align-items:center;gap:18px;font-size:14px;padding:10px 0;border-bottom:1px solid #e5eaed}
+.event14 small{margin-left:auto}
+.desk14{display:grid;grid-template-columns:minmax(185px,.9fr) minmax(260px,1.35fr) minmax(215px,1fr);gap:22px;align-items:start}
+.desk14>section,.desk14 .link,.citation14 .link,.list14 button{white-space:normal;overflow-wrap:anywhere;text-align:left;height:auto;min-width:0}
+.list14,.desk14>section{max-height:62vh;overflow:auto;padding-right:4px}
+.list14 button{width:100%;font:inherit;display:block;padding:13px 14px;color:#223949;border:0;background:#f6f8fa;border-left:3px solid transparent;margin-bottom:6px;border-radius:5px;cursor:pointer}
+.list14 button.selected,.list14 button:hover{background:#e3f4ef;border-left-color:#107460}
+.list14 span{display:block;line-height:1.6;margin-top:6px;font-size:13px;color:#465c6b}
+.desk14 .claim14{font:17px/1.9 SimSun,serif;padding:14px;background:#f6f8fa;border-radius:6px}
+.warn14{color:#9b541c}
+.desk14 .tools{padding:6px 0;display:flex;gap:8px;flex-wrap:wrap}
+.desk14 textarea{width:100%;margin:12px 0}
+.citation14{margin:10px 0;border-top:1px solid #dde6ec;padding:8px 0}
+#source14,#metric14{max-width:100%}
+.scope14 label{display:inline-flex;align-items:center;padding:7px 10px 5px 0;gap:5px}
+.scope14 input{width:16px;height:16px;accent-color:#12695d}
+#left14,#right14,#r14,#c14{max-width:78px}
+.study14 details{margin:8px auto;padding:8px;background:white;border-radius:7px}
+.study14 .event14 span{overflow-wrap:anywhere}
+@media(max-width:1040px){.desk14{grid-template-columns:1fr}.list14{max-height:25vh}.desk14>section{max-height:none}}
 #selection details .link{white-space:normal;overflow-wrap:anywhere;text-align:left;height:auto}
 @media(max-width:650px){#selection>div{padding:14px}.signal{padding:10px}.focusSummary{font-size:13px;gap:4px 15px}}

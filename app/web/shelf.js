@@ -6,7 +6,7 @@ async function library(selected=''){
  const notes={methods:'按行业查询分析方法、常见反例和需要补充的依据。通用方法适用于多个行业。',reviews:'按项目查阅历次编制中剔除的原句及原因。以下内容不能作为工程事实。',projects:'按项目检索说明、表格、图件及最新稿。图片文字仅供定位。',books:'按行业和用途整理范本、案例和技术资料。仅提取分析角度，不导入其他项目的数据。',policy:'编制时核验过的政府网页按内容归并。点击文件名可访问原网站。'}
  const docs=scope==='projects',books=scope==='books'
  const roles=[['example','报告范本'],['guide','技术方法'],['case','工程案例']]
- main.innerHTML=`<div class="between"><h1>全文知识库</h1>${btn('book','导入参考文献','primary','upload')}</div>
+ main.innerHTML=`<div class="between"><h1>全文知识库</h1>${H.agents&&scope==='methods'?btn('library14','核查经验与审核'):''}${btn('book','导入参考文献','primary','upload')}</div>
  <div class="tabs">${Object.entries(names).map(([k,l])=>`<a class="${k===scope?'on':''}" href="#library/${k}">${l}</a>`).join('')}</div>
  <form class="tools finder"><div class="searchwrap">${ic('search')}<input id="term" type="search" placeholder="输入关键词，多个词用空格分开" aria-label="关键词" maxlength="120"></div>
  <select id="category" aria-label="行业">${profiles('')}</select>

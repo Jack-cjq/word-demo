@@ -79,7 +79,7 @@ def sync(db,scope,profile,project):
         f=path.parent
         if project and project!=f.name:continue
         p=read(f,'project')
-        if p.get('edition') not in (11,12,13) or (profile and profile not in [p['profile'],*p['related']]):continue
+        if p.get('edition') not in (11,12,13,14) or (profile and profile not in [p['profile'],*p['related']]):continue
         if scope=='reviews':
             if not (f/'output.json').exists():continue
             out=read(f,'output')

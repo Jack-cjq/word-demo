@@ -10,7 +10,7 @@ from ten.planning import detect
 def eligible(p):
     own=re.split(r'工程|项目|环境影响|建设',p['name'])[0]
     result={}
-    if p.get('edition') in (11,12,13):
+    if p.get('edition') in (11,12,13,14):
         from eleven.shelf import references
         books=references()
     else:books=catalogue()

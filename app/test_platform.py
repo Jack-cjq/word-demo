@@ -54,7 +54,7 @@ class Platform(TestCase):
                 zipped = self.request("/ten/sample/" + key + ".zip")
                 uid = self.request("/ten/upload", zipped)["id"]
                 p = self.request("/ten/view/" + uid)
-                self.assertEqual((p["profile"], p["edition"]), (key, 13))
+                self.assertEqual((p["profile"], p["edition"]), (key, 14))
                 self.assertEqual(len(p["items"]), 9)
                 self.assertFalse(p["pending"] or p["confirm"])
                 self.assertTrue(p["plan"] and p["needs"])

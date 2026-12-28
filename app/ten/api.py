@@ -14,6 +14,7 @@ from ten.planning import ROOT,create,configure
 
 def status(f):
     s=read(f,'status')
+    if (f/'activity.json').is_file():s['activity']=read(f,'activity')
     if s['phase']=='running' and time.time()-s['heartbeat']>900:s.update(phase='error',message='编制进程超过15分钟未响应，请检查运行日志并续跑')
     if (f/'run.json').is_file():s['started']=read(f,'run')['started']
     if (f/'index.json').is_file():s['index']=read(f,'index')
@@ -39,8 +40,20 @@ def detail(f,p):
         for src in a['sources']:src.pop('paragraphs')
         result['online']=a
     if (f/'research.json').exists():result['matches']=read(f,'research')['matches']
+    if p.get('edition')==14:
+        if (f/'study.json').is_file():result['study']=read(f,'study')
+        elif not p['pending'] and p['plan']:
+            from twelve.inputs import prepare
+            result['study']=prepare(p)[2]['mandates']
     if s['phase']=='ready':
         r=read(f,'output')
+        if p.get('edition')==14:
+            from fourteen.verification import crosscheck
+            crosscheck(r)
+            result['study']=r['analysis']['mandates']
+            if (f/'tasks.jsonl').is_file():
+                from fourteen.runtime import receipts
+                result['receipts']=receipts(f)
         result.update(revision=r['revision'],nodes=r['nodes'],quality=r['quality'],veto=r['veto'],stats=r['stats'],
             questions=[dict(code=g['code'],question=g['review'],links=g['links'])for g in r['groups']])
     return result
@@ -84,11 +97,16 @@ def route(h,data):
     q={k:v[0]for k,v in parse_qs(u.query).items()}
     if op=='home' and data is None:
         projects=[summary(a.parent)for a in ROOT.glob('*/project.json') if (a.parent/'status.json').is_file()]
-        return h.send(dict(projects=sorted([x for x in projects if x["edition"] in (11,12,13)],key=lambda x:-x['time']),profiles=PROFILES,topics=TOPICS,chapters=CHAPTERS,
-             samples=[k for k in PROFILES if sample_path(k).is_file()],today=date.today().isoformat()))
+        return h.send(dict(projects=sorted([x for x in projects if x["edition"] in (11,12,13,14)],key=lambda x:-x['time']),profiles=PROFILES,topics=TOPICS,chapters=CHAPTERS,
+             agents=True,samples=[k for k in PROFILES if sample_path(k).is_file()],today=date.today().isoformat()))
     if op=='shelf' and data is None:
         from eleven.shelf import browse as shelf
         return h.send(shelf(q))
+    if op=='experience':
+        from fourteen.changes import moderate,library
+        with LOCK:
+            if data:moderate(json.loads(data))
+            return h.send(dict(rows=library()))
     if op=='tag' and data:
         from eleven.shelf import tag
         form=json.loads(data)
@@ -99,7 +117,7 @@ def route(h,data):
         check(file.is_file(),'尚无该资料包')
         return h.send(file.read_bytes(),'application/zip')
     if op=='upload' and data:
-        f=create(files(h,data),edition=13)
+        f=create(files(h,data),edition=14)
         return h.send(dict(id=f.name))
     check(args and re.fullmatch('[0-9a-f]{32}',args[0]),'工程标识有误')
     f=ROOT/args[0]
@@ -108,6 +126,15 @@ def route(h,data):
         if op=='status':return h.send(status(f))
         p=read(f,'project')
         if op=='view':return h.send(detail(f,p))
+        if op=='difference':
+            from fourteen.consistency import compare_rows
+            check(p['edition']==14,'仅用于十四版项目')
+            return h.send(compare_rows(p,q))
+        if op=='claims':
+            check(p['edition']==14 and status(f)['phase']=='ready','尚无可查证的正文')
+            r=read(f,'output')
+            check(r['revision']==int(q['revision']),'请刷新稿件')
+            return h.send({k:v for k,v in r['lineage']['claims'].items() if v['code']==q['code']})
         if op in ('item','image'):
             x=next(x for x in p['items'] if x['id']==args[1])
             if op=='image':
@@ -135,14 +162,24 @@ def route(h,data):
             s=status(f)
             form=json.loads(data) if op!='append' else {}
             if op=='start':launch(f,p,form.get('cutoff',''))
+            elif op in ('fork','decide','propose'):
+                from fourteen.changes import fork,decide,propose
+                check(p['edition']==14 and s['phase']=='ready','当前版本不支持该操作')
+                if op=='fork':return h.send(dict(id=fork(f,p,form)))
+                if op=='decide':return h.send(dict(revision=decide(f,p,form)))
+                propose(f,p,form)
             elif op=='edit':
                 from ten.review import amend
                 check(s['phase']=='ready','稿件尚未就绪')
                 amend(f,p,form['revision'],form['code'],form['body'])
             elif op in ('configure','append'):
+                check('branch' not in p,'局部修订不可重排目录，请另建项目')
                 check(s['phase']=='draft','编制后资料已锁定，请新建项目')
                 if op=='append':append(f,p,files(h,data))
                 else:
+                    if p['edition']==14 and 'scope' in form:
+                        from fourteen.agents import scope
+                        scope(p,form['scope'])
                     configure(p,form['choice'],form['moves'])
                     save(f,'project',p)
             else:raise ValueError('未知操作')

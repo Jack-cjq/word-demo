@@ -53,11 +53,17 @@ def topic(f,p,g,r,idx,source,ctx,seen):
 各unit分别写对应材料的分析，每项一段，直接写具体对象、时段和一组可核实的观察，再解释为何会改变工程判断。只选择一个代表性对象，简单资料从简，复杂资料约140字，严禁逐行复述全表。已有核算的直接分析成因假设及适用条件，勿抄核算。不得提及字段名、内部代号或引用其他项的数据。
 synthesis 说明专题内最重要的差异和比较前提，约130字。effect 解释工序如何作用于具体受体，给出一种可能改变判断的情形，约180字。action 交代核实对象、先后次序、触发条件和结果不符时的处理，约120字。各段分工，不重复同一事实。
 {base}"""
-    current=p['edition']==13
+    current=p['edition'] in (13,14)
     if current:
         from thirteen.writing import commission
         from thirteen.audit import screen,omissions
         brief,base=commission(p,g,job,fields,texts,stats,focus,policy,spec,r['analysis']['types'])
+        if p['edition']==14:
+            request=job['commission']
+            counter=request['counter']
+            brief+='\n另行提出的核查问题（仅作线索，须以原始记录核实）：'+counter['risk']+counter['test']
+            brief+='\n具体依据：'+'\n'.join(request['selected'])+'\n核查建议：'+'；'.join(request['experience'])
+            brief+='\n仅用上述专题资料，核实比较方向、主客体和跨行汇总口径。区分规划值、实际值与条件假设。不要复述写作要求。'
     names=[*fields,'synthesis','effect','action']
     links=[]
     if edge:
@@ -103,6 +109,9 @@ test 针对上面的另一种解释，指出能排除歧义的现场特征，判
         sources['challenge']=base+'\n'+prompts
         parts['challenge']=[s for field in ('contrast','test') for s in scrub(extra[field],sources['challenge'],collective,ctx,r['veto'],code,seen)]
     if current:screen(job,parts,stats,ids,r['veto'],code)
+    if p['edition']==14:
+        from fourteen.agents import rule_review
+        rule_review(r,code,parts,ids)
     review(f,code,base+'\n'+joint+'\n'+policy,parts,r)
     needs={}
     for k in ids:
@@ -124,6 +133,7 @@ test 针对上面的另一种解释，指出能排除歧义的现场特征，判
             pending=list(needs)[i:i+2]
             repair(f,code,parts,{k:needs[k] for k in pending},sources,scope,ctx,r,seen)
         screen(job,parts,stats,ids,r['veto'],code)
+        if p['edition']==14:rule_review(r,code,parts,ids)
     else:repair(f,code,parts,needs,sources,scope,ctx,r,seen)
     units={};calculated=[]
     for k in ids:

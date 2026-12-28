@@ -46,6 +46,9 @@ class EndToEnd(TestCase):
     def test_research_and_export(self):
         self.run_edition(13)
 
+    def test_agents_and_export(self):
+        self.run_edition(14)
+
     def run_edition(self,edition):
         from io import BytesIO
         from docx import Document
@@ -72,16 +75,26 @@ class EndToEnd(TestCase):
                 p.update(edition=edition,cutoff='2025-06-30')
                 save(f,'project',p)
                 save(f,'status',dict(done=0))
-                ref=dict(id='ref',agency='测试机构',name='虚构技术文件',number='',meaning='检查实施时段。',date='2020-01-01')
+                ref=dict(id='ref',url='https://example.invalid',agency='测试机构',name='虚构技术文件',number='',meaning='检查实施时段。',date='2020-01-01')
                 research=dict(sources=[ref],matches={g['code']:[]for g in p['plan']})
-                with patch('twelve.flow.knowledge',return_value=research),patch('atlas.inference.switch'),patch('atlas.inference.structured',model):
-                    execute(f,p,True)
+                if edition==14:
+                    from fourteen.runtime import execute as run
+                    source='fourteen.agents.research'
+                else:
+                    run=execute
+                    source='twelve.flow.knowledge'
+                with patch(source,return_value=research),patch('atlas.inference.switch'),patch('atlas.inference.structured',model):
+                    run(f,p,True)
                 r=read(f,'output')
-                result=measure(f,word=edition==13)
+                result=measure(f,word=edition in (13,14))
                 self.assertEqual(result['work']['deepPublished'],result['work']['deep'])
                 self.assertEqual(result['work']['tables'],9)
                 self.assertEqual(len(Document(BytesIO(document(f,p,r))).tables),9)
-                if edition==13:
+                if edition==14:
+                    events=[json.loads(z) for z in (f/'tasks.jsonl').read_text().splitlines()]
+                    self.assertEqual(len(set(z['role'] for z in events)),8)
+                    self.assertTrue(r['lineage']['claims'])
+                if edition in (13,14):
                     self.assertEqual(result['docx']['tables'],9)
                     self.assertEqual(len(r['quality']['semantics']),9)
                     self.assertTrue(all(x['checks'] and x['allocation'] for x in r['quality']['decisions']))
