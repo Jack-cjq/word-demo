@@ -67,6 +67,9 @@ def sync(db,scope,profile,project):
         from twelve.planner import CARDS
         import hashlib
         items=[(label,prompt+' '+guard,'',0,'method') for pattern,label,prompt,guard in CARDS]
+        from thirteen.methods import METHODS
+        items.extend((label,ask+' '+limit+' 建议查阅'+request,'',0,'method')
+                     for scope,domain,label,ask,limit,request in METHODS if not profile or scope in ('通用',profile))
         stamp=hashlib.sha256(str(items).encode()).hexdigest()
         return [index(db,'methods12',stamp,dict(name='分析方法与审查要点',agency='专业方法'),items)]
     if scope=='books':
@@ -76,7 +79,7 @@ def sync(db,scope,profile,project):
         f=path.parent
         if project and project!=f.name:continue
         p=read(f,'project')
-        if p.get('edition') not in (11,12) or (profile and profile not in [p['profile'],*p['related']]):continue
+        if p.get('edition') not in (11,12,13) or (profile and profile not in [p['profile'],*p['related']]):continue
         if scope=='reviews':
             if not (f/'output.json').exists():continue
             out=read(f,'output')

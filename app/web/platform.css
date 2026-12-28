@@ -141,4 +141,9 @@ mark{background:#ffe3a0;color:#4e3505;padding-inline:1px}
 .signal b{font-size:14px}
 #selection .signal p{margin:5px 0;color:#335053}
 #log input[type=search]{min-width:0;width:min(320px,100%)}
+.proofTags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.meaning{margin:0 0 12px;background:#f4f8f8;padding:12px;border-radius:8px}
+.meaning summary{color:#076b66;cursor:pointer}
+.meaning .scroll{max-height:32vh;margin-top:8px}
+#selection details .link{white-space:normal;overflow-wrap:anywhere;text-align:left;height:auto}
 @media(max-width:650px){#selection>div{padding:14px}.signal{padding:10px}.focusSummary{font-size:13px;gap:4px 15px}}

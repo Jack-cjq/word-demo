@@ -59,9 +59,17 @@ def summarize(f,p,r,ctx,seen,ch=None):
         fields=dict(background='从国家政策、规划、区域约束引出建设任务与项目特征，注明有依据的文件全名，分四段约500字。',
           issues='说明主要评价问题与验证思路，约280字。',conclusion='从工程取舍、现状、影响、保护与风险逐项作有条件的综合判断，分五段约650字。',limits='提出实施前提和余留问题，约220字。')
         base='\n'.join(c['title']+excerpt(r['chapters'][str(c['number'])]['parts']['judgment'],300)for c in p['outline'])
+    if p['edition']==13:
+        if ch:
+            fields['judgment']='结合分项差异和反例，说明哪个因素控制本章判断，逐项对应核实措施，分两三段约400字。'
+            base+='\n'+excerpt([s['text']for g in groups for k in g['ids'] for s in r['stats'][k]],1350)
+        else:
+            fields['background']='按国家政策、区域环境约束、工程任务和方案取舍逐层展开，引用核验文件全名，分段约700字。'
+            fields['conclusion']='逐项写明工程变化、主要受体、最不利情景、风险响应、措施与遗留问题，分段约1050字。'
     material=p['name']+'\n'+p['brief']+'\n'+base+'\n'+'\n'.join('《'+s['name']+'》'+s['meaning']for s in policies)
     prompt='编写'+label+'。'+RULES+' 不重复下文，不扩大资料边界，不作政策符合性判定。只用下列事实，避免罗列数量。\n'+'\n'.join(k+' '+v for k,v in fields.items())+'\n'+material
-    a=ask(f,key,prompt,list(fields),1650 if ch else 4100,'综合研判')
+    limit=(2100 if ch else 5200) if p['edition']==13 else (1650 if ch else 4100)
+    a=ask(f,key,prompt,list(fields),limit,'综合研判')
     parts={k:scrub(a[k],material,[],ctx,r['veto'],key,seen)for k in fields}
     review(f,key,material,parts,r)
     needs={k:fields[k]for k in parts if not parts[k]}
@@ -72,12 +80,15 @@ def summarize(f,p,r,ctx,seen,ch=None):
 
 def execute(f,p,first):
     if first:
+        if p.get('edition')==13:
+            check(all(z.name in ('project.json','status.json','run.log') or z.name.isdigit()
+                      for z in f.iterdir()),'新编制目录已有其他文件，请重新上传')
         check(not (f/'run.json').exists() and not any(f.glob('generation-*')) and not any(f.glob('audit-*'))
               and not any(f.glob('lead-*')) and not any((f/(k+'.json')).exists() for k in ('research','output','analysis','online','reviewed')),
               '须使用新项目，不能载入旧稿或缓存')
-        save(f,'run',dict(hash=fingerprint(p),started=time.time(),version=12,project=f.name))
+        save(f,'run',dict(hash=fingerprint(p),started=time.time(),version=p["edition"],project=f.name))
     run=read(f,'run')
-    check(run['hash']==fingerprint(p) and run['project']==f.name,'项目或运行输入已变更')
+    check(run['version']==p['edition'] and run['hash']==fingerprint(p) and run['project']==f.name,'项目或运行输入已变更')
     with rt.session(f,p),ThreadPoolExecutor(1)as pool:
         progress(f,'全表计算','核对原表、来源及跨章节联系',phase='running',done=0,total=1)
         future=pool.submit(knowledge,f,p)
@@ -90,7 +101,7 @@ def execute(f,p,first):
         progress(f,'专题研判','核对模型显存预算与分时状态',1)
         rt.switch(f,DEFAULT_MODEL)
         r=dict(groups=[],chapters={},stats=stats,research=d,spans=spans,analysis=graph,
-               edition=12,revision=1,veto=[],repairs=[],audits=[],chains=[])
+               edition=p["edition"],revision=1,veto=[],repairs=[],audits=[],chains=[])
         ctx=re.sub(r'\s+','',p['name']+p['brief']+str(p['items'])+str([s['name']for s in d['sources']]))
         seen=set()
         for i,g in enumerate(p['plan'],1):

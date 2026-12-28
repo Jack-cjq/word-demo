@@ -41,6 +41,12 @@ class EndToEnd(TestCase):
             {'取证':dict(calls=2,seconds=3.2,input=100,output=10,decode=2)})
 
     def test_draft_and_export(self):
+        self.run_edition(12)
+
+    def test_research_and_export(self):
+        self.run_edition(13)
+
+    def run_edition(self,edition):
         from io import BytesIO
         from docx import Document
         from studio.render import document
@@ -63,7 +69,7 @@ class EndToEnd(TestCase):
                 f=Path(tmp)/profile
                 f.mkdir()
                 p=configure(collect(f,archive((sample/(profile+'.zip')).read_bytes())))
-                p.update(edition=12,cutoff='2025-06-30')
+                p.update(edition=edition,cutoff='2025-06-30')
                 save(f,'project',p)
                 save(f,'status',dict(done=0))
                 ref=dict(id='ref',agency='测试机构',name='虚构技术文件',number='',meaning='检查实施时段。',date='2020-01-01')
@@ -71,10 +77,15 @@ class EndToEnd(TestCase):
                 with patch('twelve.flow.knowledge',return_value=research),patch('atlas.inference.switch'),patch('atlas.inference.structured',model):
                     execute(f,p,True)
                 r=read(f,'output')
-                result=measure(f)
+                result=measure(f,word=edition==13)
                 self.assertEqual(result['work']['deepPublished'],result['work']['deep'])
                 self.assertEqual(result['work']['tables'],9)
                 self.assertEqual(len(Document(BytesIO(document(f,p,r))).tables),9)
+                if edition==13:
+                    self.assertEqual(result['docx']['tables'],9)
+                    self.assertEqual(len(r['quality']['semantics']),9)
+                    self.assertTrue(all(x['checks'] and x['allocation'] for x in r['quality']['decisions']))
+                    self.assertGreater(len(r['quality']['repairs']),0)
                 r['spans'].clear()
                 with self.assertRaisesRegex(ValueError,'全行覆盖'):verify(p,r)
 

@@ -23,6 +23,16 @@ async function api(path,data){
  if(!res.ok||obj.error)throw Error(obj.error||'服务暂不可用')
  return obj
 }
+function reasoning(item){
+ if(!item.checks)return ''
+ const missing=Object.keys(item.checks).filter(k=>!item.checks[k])
+ const route=item.edge
+ return `<div class="proofTags">${Object.entries(item.checks).map(([k,v])=>pill(k+(v?' · 有线索':' · 需复核'),v?'ready':'draft')).join('')}</div>
+ ${missing.length?`<p class="sub">核实${e(missing.join('、'))}时，建议对照${e(item.cards[0].request)}。</p>`:''}
+ ${route?`<p class="sub">候选关联　${e(route.object)} · ${e(route.path.join('、'))} ${e(route.cautions.join('、'))}</p>`:''}
+ <details><summary>逐表分析重点 · ${item.ids.length} 张</summary>
+ ${item.ids.map(k=>`<p>${btn('item:'+k,A[k].title,'link')}<br><small>${e(item.allocation[k].granted.join('　/　'))}</small></p>`).join('')}</details>`
+}
 function message(s){
  if(modal.open){$('#problem').textContent=s;return}
  $('#toast').textContent=s;clearTimeout(tick);tick=setTimeout(()=>$('#toast').textContent='',6000)
@@ -153,6 +163,7 @@ function casePanel(item){
  return `<div><div class="between"><h3>${btn('locate:'+item.code,item.code,'link')}　${e(item.title)}</h3>
  ${item.recheck?pill('修订后待复核','draft'):item.completed?pill('独立深化','ready'):pill('专题研判')}</div>
  <p class="boxtext">${e(item.question)}</p>
+ ${reasoning(item)}
  ${item.signals.map(v=>`<div class="signal"><b>${e(v.method)}</b><p>${e(v.text)}</p>${sourceButtons(v)}</div>`).join('')}
  <details><summary>分析方法与适用范围</summary>${item.cards.map(c=>`<p><b>${e(c.title)}</b>　${e(c.ask)}<br><small>${e(c.limit)}</small></p>`).join('')}${chips(item.ids)}</details></div>`
 }
@@ -160,13 +171,15 @@ function advancedLog(key,rows){
  const log=$('#log')
  const paint=()=>{
   const term=$('#needle').value.trim()
-  const list=rows.filter(v=>(!term||JSON.stringify(v).includes(term))&&(!$('#narrow').value||$('#narrow').value===(key==='decisions'?(v.completed?'deep':'basic'):v.status)))
+  const filter=$('#narrow').value
+  const list=rows.filter(v=>(!term||JSON.stringify(v).includes(term))&&(!filter||(filter==='gap'?
+   v.recheck||Object.values(v.checks).includes(false):filter===(key==='decisions'?(v.completed?'deep':'basic'):v.status))))
   $('#matchCount').textContent=list.length+' 项'
   $('#selection').innerHTML=list.map(x=>key==='decisions'?casePanel(x):
   `<div><div class="between"><b>${P.nodes.some(v=>v.code===x.code)?btn('locate:'+x.code,x.code,'link'):e(x.code)}</b>${pill(x.status,x.status==='待核'?'draft':x.status==='保留'?'ready':'error')}</div>
   <p class="boxtext">${e(x.line)}</p><p class="sub boxtext">${e(x.why)}</p>${x.quote?`<details><summary>模型提出的对照摘录</summary><p class="boxtext">${e(x.quote)}</p></details>`:''}</div>`).join('')||no('没有匹配的项目')
  }
- const choices=key==='decisions'?[['deep','独立深化'],['basic','专题研判']]:[['待核','待核'],['冲突','冲突'],['保留','保留']]
+ const choices=key==='decisions'?[['deep','独立深化'],['basic','专题研判'],...(P.quality.semantics?[['gap','论证需复核']]:[])]:[['待核','待核'],['冲突','冲突'],['保留','保留']]
  log.innerHTML=`<div class="tools"><input type="search" id="needle" placeholder="输入关键词筛选" aria-label="检索复核记录"><select id="narrow" aria-label="筛选结果">${opt('','全部')+choices.map(z=>opt(...z)).join('')}</select><small id="matchCount"></small></div><section id="selection"></section>`
  $('#needle').oninput=paint
  $('#narrow').onchange=paint
@@ -184,7 +197,7 @@ function review(){
 }
 function auditList(key){
  const labels={...(P.quality.decisions?{decisions:'专题依据',audits:'审查意见'}:{}),issues:'待核原句',links:'跨章证据',repairs:'审后补写',facets:'论证检查',stats:'复算',questions:'审查建议',trace:'原表定位',veto:'剔除记录'}
- const hints={decisions:'从专题问题查看实际采用的计算、原表行列和判断边界。',audits:'仅展示审查模型返回的意见。待核不等于错误，模型摘录请与原表核对。',issues:'以下原句需要人工确认。点击节号回到正文。',links:'点选两端表名核对原始行。同名对象仍须核对工况和时间。',repairs:'根据论证缺口回查原始记录。独立审查和入稿检查均通过后才标记为已入稿。',facets:'按文本线索检查各专题的论证环节，不代表结论正确。',stats:'点击表名查看计算依据。',trace:'数值命中原始行仍须核对对象、单位及时间。',veto:'保留首稿审查意见，修订时请对照原文。'}
+ const hints={decisions:P.quality.semantics?'标签提示正文是否出现相关表述，不能代替专业审查。点击节号看正文，展开逐表分析可查列含义和原值。':'从专题问题查看实际采用的计算、原表行列和判断边界。',audits:'仅展示审查模型返回的意见。待核不等于错误，模型摘录请与原表核对。',issues:'以下原句需要人工确认。点击节号回到正文。',links:'点选两端表名核对原始行。同名对象仍须核对工况和时间。',repairs:'根据论证缺口回查原始记录。独立审查和入稿检查均通过后才标记为已入稿。',facets:'按文本线索检查各专题的论证环节，不代表结论正确。',stats:'点击表名查看计算依据。',trace:'数值命中原始行仍须核对对象、单位及时间。',veto:'保留首稿审查意见，修订时请对照原文。'}
  $('#checks').innerHTML=Object.entries(labels).map(([k,v])=>`<a data-do="audit:${k}" class="${k===key?'on':''}">${v}</a>`).join('')
  $('#auditTitle').textContent=hints[key]||''
  const rows=key==='stats'?Object.entries(P.stats).flatMap(([k,v])=>v.map(x=>({...x,k}))):P[key]||P.quality[key]
@@ -198,7 +211,11 @@ function auditList(key){
 }
 async function showItem(id,row){
  const x=await api('item/'+P.id+'/'+id)
- popup(x.title,`<p class="sub bottom">${e(x.source)}　${e(x.topic)}　${x.anchor?'自动关联至 '+e(A[x.anchor].title):''}</p>`+(x.grid?`<div class="scroll" style="max-height:65vh"><table class="cells">${x.grid.map((v,i)=>`<tr class="${i+1===Number(row)?'mark':''}"><th>${i+1}</th>${v.map(c=>`<td>${e(c)}</td>`).join('')}</tr>`).join('')}</table></div>`:`<img class="pic" src="/ten/image/${P.id}/${id}" alt="${e(x.title)}"><p class="sub boxtext">${e(x.ocr||'')}</p>`),true)
+ const meta=P.quality?.semantics?.[id]
+ const meanings=meta?`<details class="meaning"><summary>列含义与比较口径 · ${e(meta.domains.join('、')||'按原表核对')}</summary>
+ <div class="scroll"><table><thead><tr><th>列</th><th>表头</th><th>识别用途</th><th>单位线索</th><th>数值行数</th></tr></thead>
+ <tbody>${meta.columns.map(c=>`<tr><td>${c.column}</td><td>${e(c.name)}</td><td>${e(c.role)} ${e(c.denominator)}</td><td>${e(c.unit||'—')}</td><td>${c.numeric}</td></tr>`).join('')}</tbody></table></div></details>`:''
+ popup(x.title,meanings+`<p class="sub bottom">${e(x.source)}　${e(x.topic)}　${x.anchor?'自动关联至 '+e(A[x.anchor].title):''}</p>`+(x.grid?`<div class="scroll" style="max-height:65vh"><table class="cells">${x.grid.map((v,i)=>`<tr class="${i+1===Number(row)?'mark':''}"><th>${i+1}</th>${v.map(c=>`<td>${e(c)}</td>`).join('')}</tr>`).join('')}</table></div>`:`<img class="pic" src="/ten/image/${P.id}/${id}" alt="${e(x.title)}"><p class="sub boxtext">${e(x.ocr||'')}</p>`),true)
  modal.querySelector('.mark')?.scrollIntoView({block:'center'})
 }
 async function execute(op,id,row){

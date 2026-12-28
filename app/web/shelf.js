@@ -3,13 +3,13 @@ let shelfSerial=0
 async function library(selected=''){
  const [,mode,pin]=location.hash.split('/'), names={projects:'项目资料',books:'参考文献',policy:'政策原文',methods:'专业方法',reviews:'审查记录'}
  const scope=Object.hasOwn(names,mode)?mode:'projects'
- const notes={methods:'查看编制时依据表头和计算结果选择的专业方法与判断边界。',reviews:'按项目查阅历次编制中剔除的原句及原因。以下内容不能作为工程事实。',projects:'按项目检索说明、表格、图件及最新稿。图片文字仅供定位。',books:'按行业和用途整理范本、案例和技术资料。仅提取分析角度，不导入其他项目的数据。',policy:'编制时核验过的政府网页按内容归并。点击文件名可访问原网站。'}
+ const notes={methods:'按行业查询分析方法、常见反例和需要补充的依据。通用方法适用于多个行业。',reviews:'按项目查阅历次编制中剔除的原句及原因。以下内容不能作为工程事实。',projects:'按项目检索说明、表格、图件及最新稿。图片文字仅供定位。',books:'按行业和用途整理范本、案例和技术资料。仅提取分析角度，不导入其他项目的数据。',policy:'编制时核验过的政府网页按内容归并。点击文件名可访问原网站。'}
  const docs=scope==='projects',books=scope==='books'
  const roles=[['example','报告范本'],['guide','技术方法'],['case','工程案例']]
  main.innerHTML=`<div class="between"><h1>全文知识库</h1>${btn('book','导入参考文献','primary','upload')}</div>
  <div class="tabs">${Object.entries(names).map(([k,l])=>`<a class="${k===scope?'on':''}" href="#library/${k}">${l}</a>`).join('')}</div>
  <form class="tools finder"><div class="searchwrap">${ic('search')}<input id="term" type="search" placeholder="输入关键词，多个词用空格分开" aria-label="关键词" maxlength="120"></div>
- <select ${scope==='methods'?'hidden':''} id="category" aria-label="行业">${profiles('')}</select>
+ <select id="category" aria-label="行业">${profiles('')}</select>
  ${docs?`<select id="kind" aria-label="资料范围"><option value="">全部资料</option><option value="raw">上传资料</option><option value="report">报告正文</option></select>`:scope==='policy'?`<select aria-label="按项目" id="scopeProject">${opt('','全部项目')+H.projects.map(p=>opt(p.id,p.name,pin)).join('')}</select>`:''}
  ${books||scope==='policy'?`<select id="kind" aria-label="资料类型">${opt('','全部类型')+(books?roles:[['tech','导则与标准'],['law','政策与规划']]).map(z=>opt(...z)).join('')}</select>`:''}
  <button class="primary">检索</button></form>

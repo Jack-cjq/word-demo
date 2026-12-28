@@ -108,12 +108,15 @@ def store(f,p,r):
     from ten.references import locate
     locate(p,r)
     r['quality']=assess(p,r)
-    if p.get('edition') in (11,12):
+    if p.get('edition') in (11,12,13):
         from eleven.validation import validate
         validate(p,r)
-        if p['edition']==12:
+        if p['edition'] in (12,13):
             from twelve.planner import audit_graph
             audit_graph(p,r)
+            if p['edition']==13:
+                from thirteen.audit import assess_questions
+                assess_questions(p,r)
     save(f,'report-'+str(r['revision']),r)
     save(f,'output',r)
 
@@ -144,15 +147,18 @@ def publish(f,p,r):
 
 def finish(f,p,r):
     from ten.polish import polish,finalize
-    if p.get('edition')==12:
+    if p.get('edition') in (12,13):
         from twelve.details import supplement
         supplement(p,r['stats'])
+        if p['edition']==13:
+            from thirteen.contrasts import complete
+            complete(p,r['stats'])
     else:polish(p,r)
     r['nodes']=build(p,r)
     if p.get('edition')==11:
         from eleven.editing import proofread
         proofread(r,p)
-    if p.get('edition')==12:
+    if p.get('edition') in (12,13):
         from twelve.publication import qualify
         qualify(p,r)
     finalize(r,p)

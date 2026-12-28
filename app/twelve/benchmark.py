@@ -1,4 +1,4 @@
-"""Read-only verification of a finished V12 project. No model, retrieval or network calls."""
+"""Read-only verification of V12 and V13 projects. No model, retrieval or network calls."""
 from collections import Counter,defaultdict
 from argparse import ArgumentParser
 import json,re
@@ -23,6 +23,12 @@ def breakdown(events):
 def verify(p,r):
     idx,stats,graph,source,spans,jobs=prepare(p)
     supplement(p,stats)
+    if p.get('edition')==13:
+        from thirteen.contrasts import complete
+        complete(p,stats)
+        check(graph['types']==r['analysis']['types'],'列语义变化，请复核输入')
+        check(graph['plan']==r['analysis']['plan'],'研究问题和预算有变化')
+        check(graph['routes']==r['analysis']['routes'],'跨章凭据有变化')
     check(stats==r['stats'],'计算结果与按当前算法重算的结果不符')
     check(spans==r['spans'],'全行覆盖与编制时不一致')
     check(graph['work']==r['analysis']['work'],'编制时的任务分配与当前计划不同')
@@ -60,22 +66,28 @@ def verify(p,r):
                 partial=sum(bool(v.get('partial'))for v in q['repairs']),
                 cross=len(q['links']),three=q['chains'])
 
-def measure(f):
+def measure(f,*,word=False):
     run=read(f,'run')
     p=read(f,'project')
     status=read(f,'status')
     check(status['phase']=='ready' and status['done']==status['total'],'尚未完成全卷')
-    check(run['version']==12 and run['project']==f.name and run['hash']==fingerprint(p),'非本项目或输入已变更')
+    check(run['version']==p['edition'] and run['version'] in (12,13) and run['project']==f.name and run['hash']==fingerprint(p),'非本项目或输入已变更')
     report=read(f,'output')
     events=[json.loads(line) for line in (f/'timing.jsonl').read_text().splitlines()]
     check(all(e['time']>=run['started']for e in events),'存在早于本次启动的计时记录')
-    return dict(profile=p['profile'],revision=report['revision'],elapsed=status['elapsed'],
+    result=dict(profile=p['profile'],revision=report['revision'],elapsed=status['elapsed'],
                 wallStart=run['started'],work=verify(p,report),requests=breakdown(events))
+    if word:
+        from studio.render import document
+        from thirteen.verify import inspect_export
+        result['docx']=inspect_export(f,p,report,document(f,p,report))
+    return result
 
 if __name__=='__main__':
-    parser=ArgumentParser(description='按原始行重算并检查十二版已完成的报告，输出首稿计时及当前修订指标')
+    parser=ArgumentParser(description='按原始行重算并检查十二、十三版已完成的报告，输出首稿计时及当前修订指标')
     parser.add_argument('project',nargs='+',help='项目编号，可传入多个编号')
+    parser.add_argument('--word',action='store_true',help='另在内存中导出 Word 并对照原表、图件和图表数据')
     args=parser.parse_args()
     for key in args.project:
         check(re.fullmatch('[0-9a-f]{32}',key),'请输入项目编号')
-    print(json.dumps([measure(ROOT/key)for key in args.project],ensure_ascii=False,indent=2))
+    print(json.dumps([measure(ROOT/key,word=args.word) for key in args.project],ensure_ascii=False,indent=2))

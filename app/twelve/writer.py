@@ -53,13 +53,21 @@ def topic(f,p,g,r,idx,source,ctx,seen):
 各unit分别写对应材料的分析，每项一段，直接写具体对象、时段和一组可核实的观察，再解释为何会改变工程判断。只选择一个代表性对象，简单资料从简，复杂资料约140字，严禁逐行复述全表。已有核算的直接分析成因假设及适用条件，勿抄核算。不得提及字段名、内部代号或引用其他项的数据。
 synthesis 说明专题内最重要的差异和比较前提，约130字。effect 解释工序如何作用于具体受体，给出一种可能改变判断的情形，约180字。action 交代核实对象、先后次序、触发条件和结果不符时的处理，约120字。各段分工，不重复同一事实。
 {base}"""
+    current=p['edition']==13
+    if current:
+        from thirteen.writing import commission
+        from thirteen.audit import screen,omissions
+        brief,base=commission(p,g,job,fields,texts,stats,focus,policy,spec,r['analysis']['types'])
     names=[*fields,'synthesis','effect','action']
     links=[]
     if edge:
         names.append('bridge')
         brief+=f"\nbridge 单独分析“{edge['object']}”在下面两条记录中不同的条件及其对实际选择的限制。必须写全对象名称及两端独有的证据，不臆测同一工况，不够关联时答不关联。约130字。\n{joint}"
         links=[dict(k=k,score=edge['score'],objects=[edge['object']],terms=[],ends=edge['ends'])for k in pair(edge) if k not in ids]
-    ans=ask(f,code,brief,names,1850+len(ids)*460,'专题研判')
+        if current:brief+='\n跨章联系只作假设。重点核实'+'、'.join(edge['path']+edge['cautions'])+'。'
+    limit=1850+len(ids)*460
+    if current:limit=2400+sum(v['chars']*2 for v in job['allocation'].values())
+    ans=ask(f,code,brief,names,limit,'专题研判')
     collective=[idx[k]for k in ids]
     scope={k:[idx[k]]for k in ids}
     sources=dict(texts)
@@ -87,10 +95,14 @@ synthesis 说明专题内最重要的差异和比较前提，约130字。effect 
 contrast 从一个具名对象和具体记录起笔，比较两种可能解释及其对判断的影响，约180字。
 test 针对上面的另一种解释，指出能排除歧义的现场特征，判断改变后设计、施工或监测应作何调整，约150字。
 两个字段均只写可直接入稿的完整中文段落，禁止输出任务解读或提纲。"""
-        extra=ask(f,code,query,['contrast','test'],1250,'独立深化')
+        if current:
+            query+='\n已有单项论点：'+excerpt([s for k in ids for s in parts[k]],1000)
+            query+='\n优先选择尚未解释的另一地点、时段或反向分项，结合基准差异说明能推翻判断的具体情形。不能重复主论点。'
+        extra=ask(f,code,query,['contrast','test'],1500 if current else 1250,'独立深化')
         scope['challenge']=collective
         sources['challenge']=base+'\n'+prompts
         parts['challenge']=[s for field in ('contrast','test') for s in scrub(extra[field],sources['challenge'],collective,ctx,r['veto'],code,seen)]
+    if current:screen(job,parts,stats,ids,r['veto'],code)
     review(f,code,base+'\n'+joint+'\n'+policy,parts,r)
     needs={}
     for k in ids:
@@ -102,10 +114,17 @@ test 针对上面的另一种解释，指出能排除歧义的现场特征，判
     if parts['effect'] and not MECHANISM.search(''.join(parts['effect'])) and not CONDITION.search(''.join(parts['effect'])):
         needs['effect']='说明这种差异怎样影响具体选择，在哪些条件下会改变。'
     if parts['action'] and not VERIFY.search(''.join(parts['action'])):needs['action']='具体如何验证假设及调整措施。'
+    if current:
+        needs.update(omissions(job,parts,ids,idx))
     # Recheck only altered claims. Never resend a whole chapter as a repair.
     for k in list(needs):
         if k not in ids:sources[k]=excerpt([v['text']for v in job['signals']],900)+'\n'+excerpt([s for a in ids for s in parts[a]],1100)+'\n'+g['title']
-    repair(f,code,parts,needs,sources,scope,ctx,r,seen)
+    if current:
+        for i in range(0,len(needs),2):
+            pending=list(needs)[i:i+2]
+            repair(f,code,parts,{k:needs[k] for k in pending},sources,scope,ctx,r,seen)
+        screen(job,parts,stats,ids,r['veto'],code)
+    else:repair(f,code,parts,needs,sources,scope,ctx,r,seen)
     units={};calculated=[]
     for k in ids:
         lines=parts.pop(k)

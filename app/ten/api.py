@@ -84,7 +84,7 @@ def route(h,data):
     q={k:v[0]for k,v in parse_qs(u.query).items()}
     if op=='home' and data is None:
         projects=[summary(a.parent)for a in ROOT.glob('*/project.json') if (a.parent/'status.json').is_file()]
-        return h.send(dict(projects=sorted([x for x in projects if x["edition"] in (11,12)],key=lambda x:-x['time']),profiles=PROFILES,topics=TOPICS,chapters=CHAPTERS,
+        return h.send(dict(projects=sorted([x for x in projects if x["edition"] in (11,12,13)],key=lambda x:-x['time']),profiles=PROFILES,topics=TOPICS,chapters=CHAPTERS,
              samples=[k for k in PROFILES if sample_path(k).is_file()],today=date.today().isoformat()))
     if op=='shelf' and data is None:
         from eleven.shelf import browse as shelf
@@ -99,7 +99,7 @@ def route(h,data):
         check(file.is_file(),'尚无该资料包')
         return h.send(file.read_bytes(),'application/zip')
     if op=='upload' and data:
-        f=create(files(h,data),edition=12)
+        f=create(files(h,data),edition=13)
         return h.send(dict(id=f.name))
     check(args and re.fullmatch('[0-9a-f]{32}',args[0]),'工程标识有误')
     f=ROOT/args[0]

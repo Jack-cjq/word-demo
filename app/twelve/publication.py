@@ -51,6 +51,9 @@ def rank_problem(line,ranking):
 def qualify(p,r):
     from twelve.bounds import constrain
     from twelve.ambiguity import filter_overreach
+    if p.get('edition')==13:
+        from thirteen.trim import trim
+        trim(p,r)
     filter_overreach(p,r)
     constrain(p,r)
     ranks={x['id']:ranked_rows(expanded_rows(x))for x in p['items'] if x['kind']=='table'}
