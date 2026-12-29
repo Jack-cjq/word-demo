@@ -108,18 +108,21 @@ def store(f,p,r):
     from ten.references import locate
     locate(p,r)
     r['quality']=assess(p,r)
-    if p.get('edition') in (11,12,13,14):
+    if p.get('edition') in (11,12,13,14,15):
         from eleven.validation import validate
         validate(p,r)
-        if p['edition'] in (12,13,14):
+        if p['edition'] in (12,13,14,15):
             from twelve.planner import audit_graph
             audit_graph(p,r)
-            if p['edition'] in (13,14):
+            if p['edition'] in (13,14,15):
                 from thirteen.audit import assess_questions
                 assess_questions(p,r)
-    if p.get('edition')==14:
+    if p.get('edition') in (14,15):
         from fourteen.evidence import index
         index(p,r)
+        if p['edition']==15:
+            from fifteen.review import audit
+            audit(p,r)
     save(f,'report-'+str(r['revision']),r)
     save(f,'output',r)
 
@@ -160,20 +163,23 @@ def finalize_nodes(p,r):
         if p['edition']==13:
             from thirteen.contrasts import complete
             complete(p,r['stats'])
-    elif p.get('edition')!=14:polish(p,r)
+    elif p.get('edition') not in (14,15):polish(p,r)
     r['nodes']=build(p,r)
     if p.get('edition')==11:
         from eleven.editing import proofread
         proofread(r,p)
-    if p.get('edition') in (12,13,14):
+    if p.get('edition') in (12,13,14,15):
         from twelve.publication import qualify
         qualify(p,r)
     finalize(r,p)
-    if p.get('edition')==14:
+    if p.get('edition') in (14,15):
         from fourteen.changes import locks
         locks(r)
         from fourteen.corrections import apply
         apply(p,r)
+        if p["edition"]==15:
+            from fifteen.review import settle
+            settle(p,r)
 
 def amend(f,p,revision,code,body):
     r=read(f,'output')
@@ -187,7 +193,7 @@ def amend(f,p,revision,code,body):
     for s in sentences(body):
         why=reason(s,allowed) or unsupported(s,re.sub(r'\s+','',ctx))
         check(not why,why+'，请复核后再提交' if why else '')
-    if p.get('edition')==14:
+    if p.get('edition') in (14,15):
         from fourteen.changes import log_edit
         log_edit(r,n,lines)
     n.update(body=lines,edited=True)

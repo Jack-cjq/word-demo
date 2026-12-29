@@ -53,12 +53,15 @@ def topic(f,p,g,r,idx,source,ctx,seen):
 各unit分别写对应材料的分析，每项一段，直接写具体对象、时段和一组可核实的观察，再解释为何会改变工程判断。只选择一个代表性对象，简单资料从简，复杂资料约140字，严禁逐行复述全表。已有核算的直接分析成因假设及适用条件，勿抄核算。不得提及字段名、内部代号或引用其他项的数据。
 synthesis 说明专题内最重要的差异和比较前提，约130字。effect 解释工序如何作用于具体受体，给出一种可能改变判断的情形，约180字。action 交代核实对象、先后次序、触发条件和结果不符时的处理，约120字。各段分工，不重复同一事实。
 {base}"""
-    current=p['edition'] in (13,14)
+    current=p['edition'] in (13,14,15)
     if current:
         from thirteen.writing import commission
         from thirteen.audit import screen,omissions
-        brief,base=commission(p,g,job,fields,texts,stats,focus,policy,spec,r['analysis']['types'])
-        if p['edition']==14:
+        if p['edition']==15:
+            from fifteen.author import commission as prepare15
+            brief,base=prepare15(p,g,r,job,fields,texts,stats,focus,policy,spec)
+        else:brief,base=commission(p,g,job,fields,texts,stats,focus,policy,spec,r['analysis']['types'])
+        if p['edition'] in (14,15):
             request=job['commission']
             counter=request['counter']
             brief+='\n另行提出的核查问题（仅作线索，须以原始记录核实）：'+counter['risk']+counter['test']
@@ -73,6 +76,8 @@ synthesis 说明专题内最重要的差异和比较前提，约130字。effect 
         if current:brief+='\n跨章联系只作假设。重点核实'+'、'.join(edge['path']+edge['cautions'])+'。'
     limit=1850+len(ids)*460
     if current:limit=2400+sum(v['chars']*2 for v in job['allocation'].values())
+    if p['edition']==15:
+        brief+='\n证据有限时只保留能成立的分析。禁止把题名、原表行号、年份当成观测值。'
     ans=ask(f,code,brief,names,limit,'专题研判')
     collective=[idx[k]for k in ids]
     scope={k:[idx[k]]for k in ids}
@@ -86,6 +91,9 @@ synthesis 说明专题内最重要的差异和比较前提，约130字。effect 
         if k not in scope:
             scope[k]=collective
             sources[k]=base
+        if p['edition']==15:
+            from fifteen.review import separate
+            ans[name]=separate(ans[name])
         parts[k]=scrub(ans[name],sources[k],scope[k],ctx,r['veto'],code,seen)
     secondary=''
     if job['deep']:
@@ -104,12 +112,14 @@ test 针对上面的另一种解释，指出能排除歧义的现场特征，判
         if current:
             query+='\n已有单项论点：'+excerpt([s for k in ids for s in parts[k]],1000)
             query+='\n优先选择尚未解释的另一地点、时段或反向分项，结合基准差异说明能推翻判断的具体情形。不能重复主论点。'
+        if p['edition']==15:
+            query+='\n只挑战可被具体记录证伪的判断，不要虚构第二种原因。对有界值保留比较符；不得假设安全条件已满足。'
         extra=ask(f,code,query,['contrast','test'],1500 if current else 1250,'独立深化')
         scope['challenge']=collective
         sources['challenge']=base+'\n'+prompts
         parts['challenge']=[s for field in ('contrast','test') for s in scrub(extra[field],sources['challenge'],collective,ctx,r['veto'],code,seen)]
     if current:screen(job,parts,stats,ids,r['veto'],code)
-    if p['edition']==14:
+    if p['edition'] in (14,15):
         from fourteen.agents import rule_review
         rule_review(r,code,parts,ids)
     review(f,code,base+'\n'+joint+'\n'+policy,parts,r)
@@ -118,7 +128,7 @@ test 针对上面的另一种解释，指出能排除歧义的现场特征，判
         if not parts[k] and not stats[k]:needs[k]='按具名对象复原观察，并说明此项的适用边界。'
     for k,task in [('synthesis','具体比较前提和主要差异'),('effect','工序和受体的作用机理'),('action','核验条件和处置顺序'),('challenge','能推翻原判断的替代解释和判别方法')]:
         if k in parts and not parts[k]:needs[k]=task
-    if job['deep'] and len(''.join(parts['challenge']))<110:
+    if p['edition']!=15 and job['deep'] and len(''.join(parts['challenge']))<110:
         needs['challenge']='从具体对象和差异出发，检验另一种解释，并说明不同结果对应的工程调整。'
     if parts['effect'] and not MECHANISM.search(''.join(parts['effect'])) and not CONDITION.search(''.join(parts['effect'])):
         needs['effect']='说明这种差异怎样影响具体选择，在哪些条件下会改变。'
@@ -133,7 +143,7 @@ test 针对上面的另一种解释，指出能排除歧义的现场特征，判
             pending=list(needs)[i:i+2]
             repair(f,code,parts,{k:needs[k] for k in pending},sources,scope,ctx,r,seen)
         screen(job,parts,stats,ids,r['veto'],code)
-        if p['edition']==14:rule_review(r,code,parts,ids)
+        if p['edition'] in (14,15):rule_review(r,code,parts,ids)
     else:repair(f,code,parts,needs,sources,scope,ctx,r,seen)
     units={};calculated=[]
     for k in ids:

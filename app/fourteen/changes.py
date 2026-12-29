@@ -19,7 +19,7 @@ def affected(plan,keys):
 
 def fork(f,p,form):
     r=read(f,'output')
-    check(p['edition']==14 and r['revision']==form['revision'],'请刷新后再创建修订')
+    check(p['edition'] in (14,15) and r['revision']==form['revision'],'请刷新后再创建修订')
     item=next(v for v in p['items'] if v['id']==form['k'] and v['kind']=='table')
     row=int(form['row'])
     col=int(form['col'])

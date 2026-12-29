@@ -1,4 +1,4 @@
-"""Read-only verification of V12–V14 projects. No model, retrieval or network calls."""
+"""Read-only verification of V12–V15 projects. No model, retrieval or network calls."""
 from collections import Counter,defaultdict
 from argparse import ArgumentParser
 import json,re
@@ -22,10 +22,10 @@ def breakdown(events):
 
 def verify(p,r):
     idx,stats,graph,source,spans,jobs=prepare(p)
-    if p.get('edition')!=14:supplement(p,stats)
-    if p.get('edition') in (13,14):
+    if p.get('edition') not in (14,15):supplement(p,stats)
+    if p.get('edition') in (13,14,15):
         from thirteen.contrasts import complete
-        if p.get('edition')!=14:complete(p,stats)
+        if p.get('edition') not in (14,15):complete(p,stats)
         check(graph['types']==r['analysis']['types'],'列语义变化，请复核输入')
         check(graph['plan']==r['analysis']['plan'],'研究问题和预算有变化')
         check(graph['routes']==r['analysis']['routes'],'跨章凭据有变化')
@@ -71,15 +71,18 @@ def measure(f,*,word=False):
     p=read(f,'project')
     status=read(f,'status')
     check(status['phase']=='ready' and status['done']==status['total'],'尚未完成全卷')
-    check(run['version']==p['edition'] and run['version'] in (12,13,14) and run['project']==f.name and run['hash']==fingerprint(p),'非本项目或输入已变更')
+    check(run['version']==p['edition'] and run['version'] in (12,13,14,15) and run['project']==f.name and run['hash']==fingerprint(p),'非本项目或输入已变更')
     report=read(f,'output')
     events=[json.loads(line) for line in (f/'timing.jsonl').read_text().splitlines()]
     check(all(e['time']>=run['started']for e in events),'存在早于本次启动的计时记录')
     result=dict(profile=p['profile'],revision=report['revision'],elapsed=status['elapsed'],
                 wallStart=run['started'],work=verify(p,report),requests=breakdown(events))
-    if p['edition']==14:
+    if p['edition'] in (14,15):
         from fourteen.verification import validate_run
         result['agents']=validate_run(f,run,p,report)
+    if p['edition']==15:
+        from fifteen.validation import verify as replay15
+        result['decision']=replay15(run,p,report)
     if word:
         from studio.render import document
         from thirteen.verify import inspect_export
@@ -87,7 +90,7 @@ def measure(f,*,word=False):
     return result
 
 if __name__=='__main__':
-    parser=ArgumentParser(description='按原始行重算并检查十二至十四版已完成的报告，输出首稿计时及当前修订指标')
+    parser=ArgumentParser(description='按原始行重算并检查十二至十五版已完成的报告，输出首稿计时及当前修订指标')
     parser.add_argument('project',nargs='+',help='项目编号，可传入多个编号')
     parser.add_argument('--word',action='store_true',help='另在内存中导出 Word 并对照原表、图件和图表数据')
     args=parser.parse_args()

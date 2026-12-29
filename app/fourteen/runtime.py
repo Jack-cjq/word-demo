@@ -46,12 +46,15 @@ class Scheduler:
         if first:
             check(all(v.name in ('project.json','status.json','run.log') or v.name.isdigit() for v in f.iterdir()),
                   '须使用全新上传，不可加载已有生成或取证文件')
-            layers=int(os.getenv('REPORT_GPU_LAYERS','61'))
+            layers=int(os.getenv('REPORT_GPU_LAYERS','54' if p['edition']==15 else '61'))
             check(0<=layers<=61,'GPU 层数应在 0 至 61 之间')
-            save(f,'run',dict(hash=fingerprint(p),started=time(),version=14,project=f.name,gpuLayers=layers,
-                              experience=changes.accepted(p),recipe='v14.2'))
+            from fifteen.logic import snapshot
+            library=snapshot(p) if p['edition']==15 else {}
+            save(f,'run',dict(hash=fingerprint(p),started=time(),version=p['edition'],project=f.name,gpuLayers=layers,
+                              experience=library['experience'] if library else changes.accepted(p),library=library,
+                              recipe='v15.1-'+fingerprint(library) if library else 'v14.2'))
         run=read(f,'run')
-        check(run['hash']==fingerprint(p) and run['project']==f.name and run['version']==14,'运行指纹不符，请重新上传')
+        check(run['hash']==fingerprint(p) and run['project']==f.name and run['version']==p['edition'] and p['edition'] in (14,15),'运行指纹不符，请重新上传')
         self.run=run
     def record(self,item):
         with self.lock:
@@ -93,7 +96,11 @@ def execute(f,p,first):
         progress(f,'专业研判','核对分时推理状态',1)
         rt.switch(f,DEFAULT_MODEL)
         r=dict(groups=[],chapters={},stats=stats,research=d,spans=spans,analysis=graph,
-               edition=14,revision=1,veto=[],repairs=[],audits=[],chains=[],arbitrations=[],controls=[])
+               edition=p['edition'],revision=1,veto=[],repairs=[],audits=[],chains=[],arbitrations=[],controls=[])
+        if p['edition']==15:
+            from fifteen.author import challenge,adjudicate
+            r['library15']=s.run['library']
+        else:challenge,adjudicate=agents.independent,agents.adjudicate
         r['experience']=s.run.get('experience',[])
         r['recipe']=s.run.get('recipe')
         keep=changes.reuse(p,r)
@@ -108,11 +115,11 @@ def execute(f,p,first):
                 continue
             progress(f,'先验反证',g['title'],current=i,count=n)
             m=plan[code]
-            m['independent']=s.call('challenge'+code,'反证审查','先验核查',['read','policy'],agents.independent,f,p,g,r,source)
+            m['independent']=s.call('challenge'+code,'反证审查','先验核查',['read','policy'],challenge,f,p,g,r,source)
             progress(f,'专业研判',g['title'],1,current=i,count=n)
             group=s.call('topic'+code,'专业研判','专题分析',['challenge'+code],agents.analyze,f,p,g,r,idx,source,ctx,seen)
             progress(f,'争议复核',g['title'],1,current=i,count=n)
-            s.call('review'+code,'裁决与修订','定向查证',['topic'+code],agents.adjudicate,f,p,g,r,idx,source,ctx,seen,group)
+            s.call('review'+code,'裁决与修订','定向查证',['topic'+code],adjudicate,f,p,g,r,idx,source,ctx,seen,group)
             r['groups'].append(group)
             save(f,'topics',r['groups'])
             progress(f,'专题完成',g['title'],1)

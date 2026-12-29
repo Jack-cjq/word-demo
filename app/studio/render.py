@@ -14,7 +14,7 @@ def document(folder,p,r):
     idx={x['id']:x for x in p['items']}
     toc=[v for v in nodes if v['level']<=2]
     note=f"政策检索基准日为{p['cutoff']}。采用经公开页面核对的文件{len(r['research']['sources'])}份。适用范围、效力及地方要求须另行核实。全文按工程活动和实际资料组织，政策出处、复算过程及审查记录见配套工作台。"
-    if p.get('edition') in (11,12,13,14):
+    if p.get('edition') in (11,12,13,14,15):
         note+='正文由原始资料归纳改写（paraphrase）。表格与图件按上传资料保留，跨章对照须结合原始工况复核。'
     cover(doc,{**p,'brief':note},toc)
     wide=False

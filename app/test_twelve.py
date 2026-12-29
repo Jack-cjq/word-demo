@@ -49,6 +49,9 @@ class EndToEnd(TestCase):
     def test_agents_and_export(self):
         self.run_edition(14)
 
+    def test_v15(self):
+        self.run_edition(15)
+
     def run_edition(self,edition):
         from io import BytesIO
         from docx import Document
@@ -77,7 +80,7 @@ class EndToEnd(TestCase):
                 save(f,'status',dict(done=0))
                 ref=dict(id='ref',url='https://example.invalid',agency='测试机构',name='虚构技术文件',number='',meaning='检查实施时段。',date='2020-01-01')
                 research=dict(sources=[ref],matches={g['code']:[]for g in p['plan']})
-                if edition==14:
+                if edition in (14,15):
                     from fourteen.runtime import execute as run
                     source='fourteen.agents.research'
                 else:
@@ -86,15 +89,15 @@ class EndToEnd(TestCase):
                 with patch(source,return_value=research),patch('atlas.inference.switch'),patch('atlas.inference.structured',model):
                     run(f,p,True)
                 r=read(f,'output')
-                result=measure(f,word=edition in (13,14))
+                result=measure(f,word=edition in (13,14,15))
                 self.assertEqual(result['work']['deepPublished'],result['work']['deep'])
                 self.assertEqual(result['work']['tables'],9)
                 self.assertEqual(len(Document(BytesIO(document(f,p,r))).tables),9)
-                if edition==14:
+                if edition in (14,15):
                     events=[json.loads(z) for z in (f/'tasks.jsonl').read_text().splitlines()]
                     self.assertEqual(len(set(z['role'] for z in events)),8)
                     self.assertTrue(r['lineage']['claims'])
-                if edition in (13,14):
+                if edition in (13,14,15):
                     self.assertEqual(result['docx']['tables'],9)
                     self.assertEqual(len(r['quality']['semantics']),9)
                     self.assertTrue(all(x['checks'] and x['allocation'] for x in r['quality']['decisions']))

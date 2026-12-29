@@ -59,7 +59,7 @@ def structured(f,payload,stage):
     if (f/'run.json').is_file():
         from studio.store import read
         run=read(f,'run')
-        if run['version']==14:
+        if run['version'] in (14,15):
             payload=dict(payload,options=dict(payload['options'],num_gpu=run['gpuLayers']))
     check(payload['model']==DEFAULT_MODEL and payload['options']['num_ctx']==16384,'复核模型预算不符')
     begin=time.monotonic()
@@ -69,7 +69,7 @@ def structured(f,payload,stage):
         if 'num_gpu' in payload['options']:
             with urlopen(HOST+'/api/ps',timeout=15) as response:
                 live=json.load(response)['models']
-            check(sum(m['size_vram'] for m in live)<=17476983192,'显存分配超出基准，已停止后续任务')
+            check(sum(m['size_vram'] for m in live)<=(16419662068 if run['version']==15 else 17476983192),'显存分配超出基准，已停止后续任务')
     a=raw['prompt_eval_count'];b=raw['eval_count']
     log(f,stage=stage,model=DEFAULT_MODEL,seconds=round(time.monotonic()-start,2),tokens=a,
         load_ns=raw.get("load_duration"),prefill_ns=raw.get("prompt_eval_duration"),decode_ns=raw.get("eval_duration"),

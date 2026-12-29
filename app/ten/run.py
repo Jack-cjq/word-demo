@@ -54,7 +54,7 @@ def initial(f,p,jobs):
 
 def execute(f,first=False):
     p=read(f,'project')
-    if p['edition']==14:
+    if p['edition'] in (14,15):
         from fourteen.runtime import execute as orchestrate
         check(not p['pending'] and not p['confirm'] and p['plan'],'请先完成资料归章')
         return orchestrate(f,p,first)

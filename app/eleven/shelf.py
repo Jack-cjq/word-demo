@@ -63,6 +63,8 @@ def index(db,key,stamp,meta,rows):
     return meta
 
 def sync(db,scope,profile,project):
+    from fifteen.catalog import additions
+    if scope in ('logic','examples'):return additions(db,scope,profile,index,references)
     if scope=='methods':
         from twelve.planner import CARDS
         import hashlib
@@ -79,7 +81,7 @@ def sync(db,scope,profile,project):
         f=path.parent
         if project and project!=f.name:continue
         p=read(f,'project')
-        if p.get('edition') not in (11,12,13,14) or (profile and profile not in [p['profile'],*p['related']]):continue
+        if p.get('edition') not in (11,12,13,14,15) or (profile and profile not in [p['profile'],*p['related']]):continue
         if scope=='reviews':
             if not (f/'output.json').exists():continue
             out=read(f,'output')
@@ -101,12 +103,13 @@ def sync(db,scope,profile,project):
                     doc=index(db,key,key,dict(name=src['name'],url=src['url'],date=src['date'],agency=src['agency']),rows)
                     items[key]=dict(doc,projects=[])
                 items[key]['projects'].append(p['name'])
+    if scope=='reviews' and not project:return additions(db,scope,profile,index,references)+list(items.values())
     return list(items.values())
 
 def browse(q):
     scope=q.get('scope','projects')
     profile=q.get('industry','');project=q.get('project','')
-    check(scope in ('projects','books','policy','methods','reviews') and (not profile or profile in PROFILES),'检索范围错误')
+    check(scope in ('projects','books','policy','methods','reviews','logic','examples') and (not profile or profile in PROFILES),'检索范围错误')
     query=q.get('q','').strip();terms=list(dict.fromkeys(query.split()))
     check(len(query)<=120 and len(terms)<=10,'请使用 120 字以内、最多 10 个词检索')
     dbtable='blocks' if scope=='books' else 'search11'

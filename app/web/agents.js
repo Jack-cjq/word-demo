@@ -9,9 +9,29 @@ function need14(n){
  const important=/评价标准|敏感目标|影响分析|风险|规模|预测/.test(n.name)
  return `<p>${important?'影响关键判断':'需补证'} · ${e(name)}</p><p class="sub">建议提供《${e(n.name)}》Excel，首行示例　${e(n.fields.join(' ｜ '))}。<br>用于核对　${e(H.topics[n.name].method)}</p>`
 }
+function decisionSummary(data){
+ const count=a=>Object.entries(a).map(([k,v])=>e(k)+' '+v).join('　')
+ const paths=Object.entries(P.study).sort((a,b)=>b[1].priority-a[1].priority)
+ return `<details class="study14"><summary>研判依据　${count(data.risks)} · ${Object.keys(data.links).length} 个跨表对象</summary>
+ <p>按风险分配复核。关键专题先独立质疑，其他专题先核对方法边界。点击节号回到正文。</p>
+ <p>按列核对单位　${count(P.quality.units15.counts)}</p>
+ <small>以明确标出单位的列为准。同值不能证明对象一致，换算、汇总或未标单位的列需另查。</small>
+ ${P.quality.units15.review.map(v=>`<p><a href="#projects/${P.id}/read/${e(v.code)}">${e(v.code)}　${e(v.measure)}</a>　${e(v.line)}<br>${v.candidates.map(x=>anchor(x.k,x.subject+' · 第 '+x.row+' 行第 '+x.col+' 列（'+x.unit+'）',x.row)).join('　')}</p>`).join('')}
+ <p>逐句分类　${count(data.roles)} <small>根据文字线索归类，仅供筛查。</small></p>
+ <p>同业公开案例 ${data.cases.length} 份，导入案例 ${data.imported} 份，审核经验 ${data.experience} 条。只参考结构和方法。</p>
+ ${data.cases.map(c=>`<p>${external(c)}　${e(c.steps.join(' → '))}</p>`).join('')}
+ <p><a href="#library/logic">查阅行文逻辑 ↗</a></p>
+ ${paths.map(([k,m])=>`<p><a href="#projects/${P.id}/read/${e(k)}">${e(k)}　${e(m.title)}</a>　${pill(m.risk)} ${e(m.route)}<br>${e(m.objectives[0])}</p>`).join('')}</details>`
+}
 function studyCard(g){
  const m=P.study?.[g.code]||P.quality?.mandates?.[g.code]
  if(!m)return ''
+ if(m.route)return `<details class="study14"><summary>${e(m.risk)}专题 · ${e(m.route)}　查看研究问题与原表</summary>
+ <p><b>${e(m.objectives[0])}</b></p><p>${e(m.objectives[1])}</p>
+ <p>需核实　${e(m.conditions[0])}</p><p>判断边界　${e(m.counter[0])}</p>
+ ${m.independent&&m.risk==='关键'?`<p>先验质疑　${e(m.independent.risk)}</p><p>查证办法　${e(m.independent.test)}</p>`:''}
+ <small>${m.tests.length} 项复算 · ${m.pack.length} 条候选依据 · 同名对象仍需核对工况</small>
+ ${m.pack.map(v=>`<p>${anchor(v.k,v.subject+' · 第 '+v.row+' 行',v.row)}　${e(v.tags.join('、'))}<br>${e(v.text)}</p>`).join('')}</details>`
  return `<details class="study14"><summary>研究问题与需要核实的依据</summary>
  ${m.objectives.map((v,i)=>`<p>${e(v)}<br><small>核查　${e(m.conditions[i])}</small></p>`).join('')}
  <p class="sub">反向核查　${e(m.counter.join(' '))}</p>

@@ -24,7 +24,7 @@ services:
       - ./check/models/bge9:/bge:ro
     environment:
       OLLAMA_HOST: ${REPORT_OLLAMA_URL:-http://host.docker.internal:11434}
-      REPORT_GPU_LAYERS: ${REPORT_GPU_LAYERS:-61}
+      REPORT_GPU_LAYERS: ${REPORT_GPU_LAYERS:-54}
       REPORT_MODEL: ${REPORT_MODEL:-qwen3.6-27b-q4km-64k:latest}
     extra_hosts:
       - "host.docker.internal:host-gateway"

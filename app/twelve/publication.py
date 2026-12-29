@@ -51,7 +51,7 @@ def rank_problem(line,ranking):
 def qualify(p,r):
     from twelve.bounds import constrain
     from twelve.ambiguity import filter_overreach
-    if p.get('edition') in (13,14):
+    if p.get('edition') in (13,14,15):
         from thirteen.trim import trim
         trim(p,r)
     filter_overreach(p,r)

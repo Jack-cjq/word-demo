@@ -16,11 +16,11 @@ def prepare(p):
     stats={k:analyze(x)for k,x in idx.items()if x['kind']!='image'}
     for k,x in idx.items():
         if x['kind']=='table':guard(x,stats[k])
-    if p.get('edition') in (13,14):
+    if p.get('edition') in (13,14,15):
         from thirteen.plan import design as investigate
         graph=investigate(p,idx,stats)
     else:graph=design(p,idx,stats)
-    if p.get('edition')==14:
+    if p.get('edition') in (14,15):
         from fourteen.skills import extend
         from fourteen.agents import mandates
         from twelve.details import supplement
@@ -28,7 +28,10 @@ def prepare(p):
         supplement(p,stats)
         complete(p,stats)
         extend(idx,stats)
-        mandates(p,graph,stats)
+        if p['edition']==15:
+            from fifteen.research import plan
+            plan(p,idx,graph,stats)
+        else:mandates(p,graph,stats)
     spans={};jobs=[];source={}
     for g in p['plan']:
         cap=min(4550,6000//len(g['ids']))
@@ -88,7 +91,7 @@ def read_long(f,p,idx,stats,graph,source,spans,jobs):
         for k in g['ids']:
             if k not in source:
                 args=(idx[k],stats[k],'\n'.join(leads[k]),min(5200,7300//len(g['ids'])))
-                if p.get('edition') in (13,14):
+                if p.get('edition') in (13,14,15):
                     from thirteen.semantic import select as diverse
                     source[k],rows=diverse(*args,graph['types'][k])
                 else:source[k],rows=select(*args)
